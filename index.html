@@ -137,7 +137,7 @@ cover.innerHTML=`<p class="c" style="top:19%;font-size:3.7cqw;color:#94681f">You
 <p class="i" style="top:55.500%;font-size:5cqw;color:#8c2743">Tap the seal to open</p>`;
 /* ---- painting: WebGL, with a plain fade if it is missing */
 const cv=document.createElement('canvas'), fx=document.createElement('canvas'); stage.prepend(cv,fx); stage.append(cover);
-const gl=cv.getContext('webgl',{alpha:false,antialias:false,preserveDrawingBuffer:false}); let G=null;
+const gl=cv.getContext('webgl',{alpha:true,antialias:false,preserveDrawingBuffer:false}); let G=null;
 const load=src=>new Promise(r=>{const i=new Image;i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
 if(gl){
   const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};
@@ -214,7 +214,7 @@ let hT=0,pT=0;
 function enter(i){fx.style.mixBlendMode=i==4?'screen':'normal';secs.forEach((s,j)=>{const on=j==i;s.classList.toggle('on',on);s.classList.toggle('go',on);s.inert=!on});[...dots.children].forEach((b,j)=>b.setAttribute('aria-current',j==i));prev.disabled=i==0;next.disabled=i==N-1;next.classList.remove('pulse');document.body.style.background=BGC[i];
   hint.style.opacity=0;clearTimeout(sT);clearTimeout(hT);clearTimeout(pT);hT=setTimeout(()=>say(HINT[i]),calm?300:2200);pT=setTimeout(()=>i<N-1&&next.classList.add('pulse'),(+secs[i].dataset.end+1)*1000)}
 let wT=2;
-async function go(i){if(i<0||i>=N||i==cur&&opened||busy)return;busy=true;const o=await get(i);P=A;pzoom=zoomAt(now()-t0);pl=cur==4?lit:1;A=o;cur=i;lit=litTo=i==4?0:1;t0=now()+(calm?-9:.5);wT=0;parts=parts.filter(p=>p.k!='r');parts.forEach(p=>p.l=Math.min(p.l,.35));enter(i);get(i+1);get(i-1);prune(i);setTimeout(()=>busy=false,650)}
+async function go(i){if(i<0||i>=N||i==cur&&opened||busy)return;busy=true;const o=await get(i);P=A;pzoom=zoomAt(now()-t0);pl=cur==4?lit:1;A=o;cur=i;lit=litTo=i==4?0:1;t0=now()+(calm?-9:.5);wT=0;parts=parts.filter(p=>p.k!='r');parts.forEach(p=>p.l=Math.min(p.l,.35));enter(i);get(i+1);get(i-1);setTimeout(()=>prune(cur),1500);setTimeout(()=>busy=false,650)}
 prev.onclick=()=>go(cur-1);next.onclick=()=>go(cur+1);
 function openIt(){if(opened||!A)return;opened=true;cover.classList.add('open');t0=now()+(calm?-9:.35);enter(0);burst(540,790,34);play();chime();mus.hidden=false;foot.style.cssText='';busy=false;setTimeout(()=>cover.remove(),1200)}
 /* ---- taps per scene */
@@ -255,7 +255,7 @@ const cnt=$('#count');const tick=()=>{const m=Date.parse('2027-02-01T12:00:00+05
 /* ---- loop */
 let last=now();
 function loop(){const n=now(),dt=Math.min(.05,n-last);last=n;const t=opened?n-t0:-1;ox+=(px-ox)*.06;oy+=(py-oy)*.06;lit+=(litTo-lit)*Math.min(1,dt*2.2);wT+=dt;if(cur==4&&!litTo&&t>9)light();
-  if(A){const w=P?Math.min(1,wT/(calm?.01:.62)):1;
+  if(P&&wT>.8)P=null;if(A){const w=P?Math.min(1,wT/(calm?.01:.62)):1;
     if(G){G.bind(0,(P||A).F);G.bind(1,A.B);G.bind(2,A.F);G.bind(3,A.T);G.bind(4,wipeT);const U=G.U;gl.viewport(0,0,cv.width,cv.height);gl.uniform1f(U.t,t);gl.uniform1f(U.w,w);gl.uniform1f(U.lit,cur==4?lit:1);gl.uniform1f(U.pl,pl);gl.uniform1f(U.z,zoomAt(Math.max(0,t)));gl.uniform1f(U.pz,pzoom);gl.uniform2f(U.o,ox,oy);gl.drawArrays(gl.TRIANGLES,0,3)}
     else{const q=(i,a)=>{c2.globalAlpha=a;c2.drawImage(i,0,0,cv.width,cv.height)};if(P&&w<1)q(P.img[0],1);q(A.img[1],w);q(A.img[0],Math.max(0,Math.min(1,t/1.4))*w)}}
   effects(t,dt);requestAnimationFrame(loop)}
