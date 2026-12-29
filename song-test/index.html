@@ -443,7 +443,7 @@ const paint=()=>{mus.classList.toggle('mute',muted);mus.setAttribute('aria-label
 // the song follows the guest: once they are on the last page it stops the next time that line ends
 let stopAt=0;
 const watch=()=>{clearInterval(poll);poll=setInterval(()=>{const s=yt.getCurrentTime();if(cur!=N-1){if(stopAt){stopAt=0;yt.setVolume(100)}return}
-  if(!stopAt)stopAt=SONG.ends.find(e=>e>s+2)||1e9;if(s>=stopAt)endSong();else if(s>stopAt-.4)yt.setVolume(Math.max(0,100*(stopAt-s)/.4))},60)};
+  if(!stopAt||s>stopAt+1)stopAt=SONG.ends.find(e=>e>s+2)||1e9;if(s>=stopAt)endSong();else if(s>stopAt-.4)yt.setVolume(Math.max(0,100*(stopAt-s)/.4))},60)};
 window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('ytp',{width:204,height:200,videoId:SONG.id,playerVars:{playsinline:1,rel:0,start:SONG.from,origin:location.origin},events:{
   onReady:()=>{ytOk=true;if(opened&&!ytBad&&!muted)play()},onError:fall,
   onStateChange:e=>{if(e.data==1){if(done&&muted){muted=false;paint()}done=false;songOn=true;$('#sn').textContent='Raabta, from Agent Vinod';watch()}else if(e.data==2&&!done){clearInterval(poll)}else if(e.data==0&&!done){if(cur==N-1)endSong();else{yt.seekTo(SONG.from,true);yt.playVideo()}}}}})};
