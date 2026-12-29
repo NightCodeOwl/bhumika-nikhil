@@ -433,17 +433,20 @@ const tone=(f,g,d,at=0,type='sine')=>{if(muted||!ctx())return;const o=ac.createO
 const bell=()=>[[1,.10,2.6],[2.01,.06,2],[2.98,.04,1.4],[4.2,.025,.9]].forEach(([m,g,d])=>tone(880*m,g,d));
 const chime=()=>[587.3,740,880,1174.7].forEach((f,i)=>tone(f,.045,1.1,i*.07));
 const pop=()=>{if(muted||!ctx())return;const n=ac.sampleRate*.5|0,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/n*9);const s=ac.createBufferSource(),f=ac.createBiquadFilter(),v=ac.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=700;v.gain.value=.22;s.connect(f).connect(v).connect(ac.destination);s.start()};
-const SONG={id:'zlt38OOqwDc',from:0,to:77.6};
+const SONG={id:'zlt38OOqwDc',from:0,ends:[60.0,77.6,183.3]}; // each time the closing line finishes
 let yt=null,ytOk=false,ytBad=false,songOn=false,done=false,poll=0;
 const strip=on=>{document.documentElement.classList.toggle('song',on);size()};
 const own=()=>{au.volume=.65;const p=au.play();p&&p.catch(()=>{})};
 const fall=()=>{ytBad=true;clearInterval(poll);strip(false);if(opened&&!muted)own()};          // player refused: use our own tune
-const endSong=()=>{done=true;songOn=false;clearInterval(poll);yt.setVolume(100);yt.pauseVideo();strip(false);muted=true;paint()};
+const endSong=()=>{done=true;stopAt=0;songOn=false;clearInterval(poll);yt.setVolume(100);yt.pauseVideo();strip(false);muted=true;paint()};
 const paint=()=>{mus.classList.toggle('mute',muted);mus.setAttribute('aria-label',muted?'Turn music on':'Turn music off')};
-const watch=()=>{clearInterval(poll);poll=setInterval(()=>{const s=yt.getCurrentTime();if(s>=SONG.to)endSong();else if(s>SONG.to-.4)yt.setVolume(Math.max(0,100*(SONG.to-s)/.4))},60)};
+// the song follows the guest: once they are on the last page it stops the next time that line ends
+let stopAt=0;
+const watch=()=>{clearInterval(poll);poll=setInterval(()=>{const s=yt.getCurrentTime();if(cur!=N-1){if(stopAt){stopAt=0;yt.setVolume(100)}return}
+  if(!stopAt)stopAt=SONG.ends.find(e=>e>s+2)||1e9;if(s>=stopAt)endSong();else if(s>stopAt-.4)yt.setVolume(Math.max(0,100*(stopAt-s)/.4))},60)};
 window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('ytp',{width:204,height:200,videoId:SONG.id,playerVars:{playsinline:1,rel:0,start:SONG.from,origin:location.origin},events:{
   onReady:()=>{ytOk=true;if(opened&&!ytBad&&!muted)play()},onError:fall,
-  onStateChange:e=>{if(e.data==1){if(done&&muted){muted=false;paint()}done=false;songOn=true;$('#sn').textContent='Raabta, from Agent Vinod';watch()}else if(e.data==2&&!done){clearInterval(poll)}else if(e.data==0&&!done)endSong()}}})};
+  onStateChange:e=>{if(e.data==1){if(done&&muted){muted=false;paint()}done=false;songOn=true;$('#sn').textContent='Raabta, from Agent Vinod';watch()}else if(e.data==2&&!done){clearInterval(poll)}else if(e.data==0&&!done){if(cur==N-1)endSong();else{yt.seekTo(SONG.from,true);yt.playVideo()}}}}})};
 {const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{ytBad=true;if(opened)fall()};document.head.append(s)}
 const play=()=>{if(ytBad)return own();strip(true);if(!ytOk)return;if(done){done=false;yt.seekTo(SONG.from,true)}yt.setVolume(100);yt.playVideo();setTimeout(()=>{if(!songOn&&!ytBad&&!muted)$('#sn').textContent='Tap the video to play Raabta'},3500)};
 const stop=()=>{if(ytBad)au.pause();else if(ytOk){yt.pauseVideo();clearInterval(poll);strip(false)}};
